@@ -1,13 +1,31 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Environment" path="res://environment/default_environment.tres" id="1_env"]
 [ext_resource type="PackedScene" path="res://scenes/player_scene.tscn" id="2_player"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_floor"]
-size = Vector3(18, 0.2, 18)
+size = Vector3(24, 0.2, 24)
 
 [sub_resource type="BoxShape3D" id="BoxShape_floor"]
-size = Vector3(18, 0.2, 18)
+size = Vector3(24, 0.2, 24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_long"]
+size = Vector3(24, 6, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape_wall_long"]
+size = Vector3(24, 6, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_side"]
+size = Vector3(0.4, 6, 24)
+
+[sub_resource type="BoxShape3D" id="BoxShape_wall_side"]
+size = Vector3(0.4, 6, 24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_crate"]
+size = Vector3(1.4, 1.4, 1.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape_crate"]
+size = Vector3(1.4, 1.4, 1.4)
 
 [node name="Main" type="Node3D"]
 
@@ -16,7 +34,7 @@ environment = ExtResource("1_env")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 rotation = Vector3(-0.75, -0.55, 0)
-light_energy = 0.35
+light_energy = 0.18
 shadow_enabled = false
 
 [node name="Floor" type="StaticBody3D" parent="."]
@@ -28,5 +46,90 @@ mesh = SubResource("BoxMesh_floor")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Floor"]
 shape = SubResource("BoxShape_floor")
 
+[node name="BackWall" type="StaticBody3D" parent="."]
+position = Vector3(0, 3, -12)
+
+[node name="Mesh" type="MeshInstance3D" parent="BackWall"]
+mesh = SubResource("BoxMesh_wall_long")
+
+[node name="Collision" type="CollisionShape3D" parent="BackWall"]
+shape = SubResource("BoxShape_wall_long")
+
+[node name="FrontWall" type="StaticBody3D" parent="."]
+position = Vector3(0, 3, 12)
+
+[node name="Mesh" type="MeshInstance3D" parent="FrontWall"]
+mesh = SubResource("BoxMesh_wall_long")
+
+[node name="Collision" type="CollisionShape3D" parent="FrontWall"]
+shape = SubResource("BoxShape_wall_long")
+
+[node name="LeftWall" type="StaticBody3D" parent="."]
+position = Vector3(-12, 3, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="LeftWall"]
+mesh = SubResource("BoxMesh_wall_side")
+
+[node name="Collision" type="CollisionShape3D" parent="LeftWall"]
+shape = SubResource("BoxShape_wall_side")
+
+[node name="RightWall" type="StaticBody3D" parent="."]
+position = Vector3(12, 3, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="RightWall"]
+mesh = SubResource("BoxMesh_wall_side")
+
+[node name="Collision" type="CollisionShape3D" parent="RightWall"]
+shape = SubResource("BoxShape_wall_side")
+
+[node name="CrateA" type="StaticBody3D" parent="."]
+position = Vector3(-4.5, 0.7, -3)
+
+[node name="Mesh" type="MeshInstance3D" parent="CrateA"]
+mesh = SubResource("BoxMesh_crate")
+
+[node name="Collision" type="CollisionShape3D" parent="CrateA"]
+shape = SubResource("BoxShape_crate")
+
+[node name="CrateB" type="StaticBody3D" parent="."]
+position = Vector3(4.2, 0.7, -5.5)
+rotation = Vector3(0, 0.35, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="CrateB"]
+mesh = SubResource("BoxMesh_crate")
+
+[node name="Collision" type="CollisionShape3D" parent="CrateB"]
+shape = SubResource("BoxShape_crate")
+
+[node name="CrateC" type="StaticBody3D" parent="."]
+position = Vector3(5.5, 0.7, 1.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="CrateC"]
+mesh = SubResource("BoxMesh_crate")
+
+[node name="Collision" type="CollisionShape3D" parent="CrateC"]
+shape = SubResource("BoxShape_crate")
+
+[node name="CeilingLampWarm" type="OmniLight3D" parent="."]
+position = Vector3(-5, 4.7, -4)
+light_color = Color(1, 0.72, 0.42, 1)
+light_energy = 1.15
+omni_range = 9.0
+shadow_enabled = false
+
+[node name="CeilingLampCold" type="OmniLight3D" parent="."]
+position = Vector3(5, 4.7, 4)
+light_color = Color(0.48, 0.68, 1, 1)
+light_energy = 0.8
+omni_range = 8.0
+shadow_enabled = false
+
+[node name="WarningLight" type="OmniLight3D" parent="."]
+position = Vector3(0, 2.8, -10.8)
+light_color = Color(1, 0.08, 0.035, 1)
+light_energy = 0.65
+omni_range = 5.0
+shadow_enabled = false
+
 [node name="Player" parent="." instance=ExtResource("2_player")]
-position = Vector3(0, 0.05, 4)
+position = Vector3(0, 0.05, 8)
