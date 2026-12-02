@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Environment" path="res://environment/default_environment.tres" id="1_env"]
 [ext_resource type="PackedScene" path="res://scenes/player_scene.tscn" id="2_player"]
@@ -279,6 +279,7 @@ script = ExtResource("3_ambience")
 [node name="PowerRelay" type="StaticBody3D" parent="."]
 position = Vector3(7.0, 1.45, -17.0)
 script = ExtResource("5_switch")
+light_path = NodePath("../RelayLamp")
 groups = ["toy_link_target"]
 
 [node name="Mesh" type="MeshInstance3D" parent="PowerRelay"]
@@ -293,3 +294,14 @@ light_color = Color(0.08, 0.75, 1.0, 1)
 light_energy = 0.0
 omni_range = 5.0
 shadow_enabled = false
+
+[node name="LooseToyCrate" type="RigidBody3D" parent="."]
+position = Vector3(-1.5, 0.95, -5.5)
+mass = 1.4
+groups = ["toy_link_target"]
+
+[node name="Mesh" type="MeshInstance3D" parent="LooseToyCrate"]
+mesh = SubResource("Mesh_crate")
+
+[node name="Collision" type="CollisionShape3D" parent="LooseToyCrate"]
+shape = SubResource("Shape_crate")
