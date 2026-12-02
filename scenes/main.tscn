@@ -1,8 +1,9 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Environment" path="res://environment/default_environment.tres" id="1_env"]
 [ext_resource type="PackedScene" path="res://scenes/player_scene.tscn" id="2_player"]
 [ext_resource type="Script" path="res://scripts/audio/factory_ambience.gd" id="3_ambience"]
+[ext_resource type="Script" path="res://scripts/audio/security_door.gd" id="4_door"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_floor"]
 albedo_color = Color(0.105, 0.12, 0.135, 1)
@@ -225,6 +226,7 @@ shape = SubResource("Shape_crate")
 
 [node name="SecurityDoor" type="StaticBody3D" parent="."]
 position = Vector3(0, 2.6, -21.4)
+script = ExtResource("4_door")
 
 [node name="Mesh" type="MeshInstance3D" parent="SecurityDoor"]
 mesh = SubResource("Mesh_door")
