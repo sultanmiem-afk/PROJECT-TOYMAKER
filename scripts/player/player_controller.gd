@@ -148,7 +148,7 @@ func _fire_toy_link() -> void:
     var target: Object = hit.get("collider")
     var hit_position: Vector3 = hit.get("position", destination)
     _show_tether(hit_position)
-    if target is RigidBody3D and target.is_in_group("toy_link_target"):
+    if target is RigidBody3D and (target as RigidBody3D).is_in_group("toy_link_target"):
         var pull_direction: Vector3 = (global_position - (target as Node3D).global_position).normalized()
         (target as RigidBody3D).apply_central_impulse(pull_direction * 5.5 + Vector3.UP * 1.2)
     elif target is Node and (target as Node).is_in_group("toy_link_target") and (target as Node).has_method("toy_link_activate"):
