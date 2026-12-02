@@ -1,13 +1,14 @@
 extends CharacterBody3D
 class_name PlayerController
 
-## Mobile-first first-person controller with procedural factory footsteps.
+## Mobile-first first-person controller and the original TOY-LINK tool.
 @export var move_speed: float = 4.2
 @export var sprint_multiplier: float = 1.55
 @export var jump_velocity: float = 4.0
 @export var mouse_sensitivity: float = 0.002
 @export var touch_look_sensitivity: float = 0.003
 @export var joystick_radius: float = 72.0
+@export var tool_range: float = 13.0
 @onready var camera: Camera3D = $Head/Camera3D
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var look_touch_index: int = -1
@@ -17,6 +18,9 @@ var move_touch_vector: Vector2 = Vector2.ZERO
 var jump_requested: bool = false
 var footstep_player: AudioStreamPlayer3D
 var footstep_clock: float = 0.0
+var tool_audio: AudioStreamPlayer3D
+var tether_mesh: MeshInstance3D
+var tether_timer: float = 0.0
 
 func _ready() -> void:
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -27,6 +31,25 @@ func _ready() -> void:
     footstep_player.volume_db = -5.0
     footstep_player.stream = _make_footstep_stream()
     add_child(footstep_player)
+    tool_audio = AudioStreamPlayer3D.new()
+    tool_audio.name = "ToyLinkAudio"
+    tool_audio.max_distance = 24.0
+    tool_audio.volume_db = -7.0
+    tool_audio.stream = _make_tool_sound()
+    add_child(tool_audio)
+    tether_mesh = MeshInstance3D.new()
+    tether_mesh.name = "ToyLinkCable"
+    tether_mesh.visible = false
+    var cable_material := StandardMaterial3D.new()
+    cable_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    cable_material.albedo_color = Color(0.12, 0.85, 1.0)
+    cable_material.emission_enabled = true
+    cable_material.emission = Color(0.08, 0.65, 1.0)
+    cable_material.emission_energy_multiplier = 2.0
+    var cable := ImmediateMesh.new()
+    tether_mesh.mesh = cable
+    tether_mesh.material_override = cable_material
+    add_child(tether_mesh)
 
 func _make_footstep_stream() -> AudioStreamWAV:
     var rate := 22050
@@ -47,10 +70,30 @@ func _make_footstep_stream() -> AudioStreamWAV:
     audio.data = data
     return audio
 
+func _make_tool_sound() -> AudioStreamWAV:
+    var rate := 22050
+    var frames := int(rate * 0.28)
+    var data := PackedByteArray()
+    data.resize(frames * 2)
+    for i in range(frames):
+        var t := float(i) / float(rate)
+        var envelope := pow(1.0 - float(i) / float(frames), 2.0)
+        var chirp := sin(TAU * (420.0 + 900.0 * t) * t) * 0.42
+        var click := sin(TAU * 95.0 * t) * 0.18
+        data.encode_s16(i * 2, int((chirp + click) * envelope * 9000.0))
+    var audio := AudioStreamWAV.new()
+    audio.mix_rate = rate
+    audio.format = AudioStreamWAV.FORMAT_16_BITS
+    audio.stereo = false
+    audio.data = data
+    return audio
+
 func _input(event: InputEvent) -> void:
     var viewport_size: Vector2 = get_viewport().get_visible_rect().size
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
         _rotate_look(event.relative, mouse_sensitivity)
+    elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+        _fire_toy_link()
     elif event is InputEventScreenTouch:
         if event.pressed:
             if event.position.x < viewport_size.x * 0.45 and event.position.y > viewport_size.y * 0.42:
@@ -60,6 +103,8 @@ func _input(event: InputEvent) -> void:
                 jump_requested = true
             elif event.position.x > viewport_size.x - 310.0 and event.position.y > viewport_size.y - 160.0:
                 sprint_touch_index = event.index
+            elif event.position.x > viewport_size.x - 170.0 and event.position.y > viewport_size.y - 285.0:
+                _fire_toy_link()
             elif event.position.x > viewport_size.x * 0.45:
                 look_touch_index = event.index
         else:
@@ -90,6 +135,35 @@ func _rotate_look(delta: Vector2, sensitivity: float) -> void:
     camera.rotate_x(-delta.y * sensitivity)
     camera.rotation.x = clamp(camera.rotation.x, deg_to_rad(-85.0), deg_to_rad(85.0))
 
+func _fire_toy_link() -> void:
+    tool_audio.play()
+    var origin: Vector3 = camera.global_position
+    var destination: Vector3 = origin + (-camera.global_transform.basis.z * tool_range)
+    var query := PhysicsRayQueryParameters3D.create(origin, destination)
+    query.exclude = [get_rid()]
+    var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+    if hit.is_empty():
+        _show_tether(destination)
+        return
+    var target: Object = hit.get("collider")
+    var hit_position: Vector3 = hit.get("position", destination)
+    _show_tether(hit_position)
+    if target is RigidBody3D and target.is_in_group("toy_link_target"):
+        var pull_direction: Vector3 = (global_position - (target as Node3D).global_position).normalized()
+        (target as RigidBody3D).apply_central_impulse(pull_direction * 5.5 + Vector3.UP * 1.2)
+    elif target is Node and (target as Node).is_in_group("toy_link_target") and (target as Node).has_method("toy_link_activate"):
+        (target as Node).toy_link_activate()
+
+func _show_tether(world_end: Vector3) -> void:
+    var cable := tether_mesh.mesh as ImmediateMesh
+    cable.clear_surfaces()
+    cable.surface_begin(Mesh.PRIMITIVE_LINES)
+    cable.surface_add_vertex(to_local(camera.global_position))
+    cable.surface_add_vertex(to_local(world_end))
+    cable.surface_end()
+    tether_mesh.visible = true
+    tether_timer = 0.12
+
 func _physics_process(delta: float) -> void:
     if not is_on_floor():
         velocity.y -= gravity * delta
@@ -117,3 +191,7 @@ func _physics_process(delta: float) -> void:
             footstep_clock = 0.36 if is_sprinting else 0.52
     else:
         footstep_clock = minf(footstep_clock, 0.08)
+    if tether_timer > 0.0:
+        tether_timer -= delta
+        if tether_timer <= 0.0:
+            tether_mesh.visible = false
