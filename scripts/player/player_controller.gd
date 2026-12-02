@@ -152,7 +152,7 @@ func _fire_toy_link() -> void:
         var pull_direction: Vector3 = (global_position - (target as Node3D).global_position).normalized()
         (target as RigidBody3D).apply_central_impulse(pull_direction * 5.5 + Vector3.UP * 1.2)
     elif target is Node and (target as Node).is_in_group("toy_link_target") and (target as Node).has_method("toy_link_activate"):
-        (target as Node).toy_link_activate()
+        (target as Node).call("toy_link_activate")
 
 func _show_tether(world_end: Vector3) -> void:
     var cable := tether_mesh.mesh as ImmediateMesh
