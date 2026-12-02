@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Environment" path="res://environment/default_environment.tres" id="1_env"]
+
+[node name="Main" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("1_env")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.75, -0.55, 0)
+light_energy = 0.35
+shadow_enabled = false
