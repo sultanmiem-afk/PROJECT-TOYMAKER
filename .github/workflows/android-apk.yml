@@ -61,6 +61,39 @@ jobs:
           godot --version
           ls -la "$HOME/.local/share/godot/export_templates/4.3.stable"
 
+      - name: Install Android SDK components and debug signing key
+        shell: bash
+        run: |
+          set -euxo pipefail
+
+          SDKMANAGER="$(find "$ANDROID_HOME" -type f -name sdkmanager -perm -u+x 2>/dev/null | head -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager was not found under $ANDROID_HOME"
+            find "$ANDROID_HOME" -maxdepth 3 -type d | head -n 80
+            exit 1
+          fi
+
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" \
+            "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0"
+
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -v \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+          ls -la "$ANDROID_HOME/platforms"
+          ls -la "$ANDROID_HOME/build-tools"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android
+
       - name: Import and validate project
         run: |
           godot --headless --path . --editor --quit
