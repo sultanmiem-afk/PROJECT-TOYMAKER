@@ -47,7 +47,7 @@ func _build_menu() -> void:
 
     var title := Label.new()
     title.text = "PROJECT:\nTOYMAKER"
-    title.add_theme_font_size_override("font_size",  sixty_four())
+    title.add_theme_font_size_override("font_size", 64)
     title.add_theme_color_override("font_color", Color(0.91, 0.94, 0.96, 1))
     title.add_theme_constant_override("line_spacing", -5)
     layout.add_child(title)
@@ -88,9 +88,6 @@ func _build_menu() -> void:
     ambience.name = "MenuAmbience"
     ambience.set_script(load("res://scripts/audio/factory_ambience.gd"))
     add_child(ambience)
-
-func sixty_four() -> int:
-    return 64
 
 func _make_button(caption: String) -> Button:
     var button := Button.new()
