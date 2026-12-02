@@ -1,33 +1,56 @@
 extends CharacterBody3D
 class_name PlayerController
 
-## Mobile-first first-person controller for PROJECT: TOYMAKER.
-
+## Mobile-first first-person controller with procedural factory footsteps.
 @export var move_speed: float = 4.2
 @export var sprint_multiplier: float = 1.55
 @export var jump_velocity: float = 4.0
 @export var mouse_sensitivity: float = 0.002
 @export var touch_look_sensitivity: float = 0.003
 @export var joystick_radius: float = 72.0
-
 @onready var camera: Camera3D = $Head/Camera3D
-
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var look_touch_index: int = -1
 var move_touch_index: int = -1
 var sprint_touch_index: int = -1
 var move_touch_vector: Vector2 = Vector2.ZERO
 var jump_requested: bool = false
+var footstep_player: AudioStreamPlayer3D
+var footstep_clock: float = 0.0
 
 func _ready() -> void:
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+    add_to_group("player")
+    footstep_player = AudioStreamPlayer3D.new()
+    footstep_player.name = "Footsteps"
+    footstep_player.max_distance = 22.0
+    footstep_player.volume_db = -5.0
+    footstep_player.stream = _make_footstep_stream()
+    add_child(footstep_player)
+
+func _make_footstep_stream() -> AudioStreamWAV:
+    var rate := 22050
+    var frames := int(rate * 0.19)
+    var data := PackedByteArray()
+    data.resize(frames * 2)
+    for i in range(frames):
+        var t := float(i) / float(rate)
+        var envelope := pow(1.0 - float(i) / float(frames), 3.0)
+        var thump := sin(TAU * 72.0 * t) * 0.48
+        var grit := sin(TAU * 173.0 * t + 0.7) * 0.20
+        var tap := sin(TAU * 410.0 * t) * 0.08
+        data.encode_s16(i * 2, int((thump + grit + tap) * envelope * 10500.0))
+    var audio := AudioStreamWAV.new()
+    audio.mix_rate = rate
+    audio.format = AudioStreamWAV.FORMAT_16_BITS
+    audio.stereo = false
+    audio.data = data
+    return audio
 
 func _input(event: InputEvent) -> void:
     var viewport_size: Vector2 = get_viewport().get_visible_rect().size
-
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
         _rotate_look(event.relative, mouse_sensitivity)
-
     elif event is InputEventScreenTouch:
         if event.pressed:
             if event.position.x < viewport_size.x * 0.45 and event.position.y > viewport_size.y * 0.42:
@@ -47,13 +70,11 @@ func _input(event: InputEvent) -> void:
                 look_touch_index = -1
             if event.index == sprint_touch_index:
                 sprint_touch_index = -1
-
     elif event is InputEventScreenDrag:
         if event.index == move_touch_index:
             _update_move_touch(event.position, viewport_size)
         elif event.index == look_touch_index:
             _rotate_look(event.relative, touch_look_sensitivity)
-
     elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -72,21 +93,27 @@ func _rotate_look(delta: Vector2, sensitivity: float) -> void:
 func _physics_process(delta: float) -> void:
     if not is_on_floor():
         velocity.y -= gravity * delta
-
     if (jump_requested or Input.is_action_just_pressed("ui_accept")) and is_on_floor():
         velocity.y = jump_velocity
     jump_requested = false
-
     var keyboard_vector: Vector2 = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
     var input_vector: Vector2 = move_touch_vector if move_touch_index != -1 else keyboard_vector
     var direction: Vector3 = (transform.basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized()
-    var current_speed: float = move_speed * (sprint_multiplier if sprint_touch_index != -1 else 1.0)
-
+    var is_sprinting := sprint_touch_index != -1
+    var current_speed: float = move_speed * (sprint_multiplier if is_sprinting else 1.0)
     if direction.length() > 0.01:
         velocity.x = direction.x * current_speed
         velocity.z = direction.z * current_speed
     else:
         velocity.x = move_toward(velocity.x, 0.0, move_speed)
         velocity.z = move_toward(velocity.z, 0.0, move_speed)
-
     move_and_slide()
+    var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+    if is_on_floor() and horizontal_speed > 0.65:
+        footstep_clock -= delta
+        if footstep_clock <= 0.0 and not footstep_player.playing:
+            footstep_player.pitch_scale = randf_range(0.92, 1.06)
+            footstep_player.play()
+            footstep_clock = 0.36 if is_sprinting else 0.52
+    else:
+        footstep_clock = minf(footstep_clock, 0.08)
