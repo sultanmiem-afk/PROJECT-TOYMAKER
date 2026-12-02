@@ -12,11 +12,13 @@ func _build_menu() -> void:
 
     var background := ColorRect.new()
     background.color = Color(0.012, 0.018, 0.027, 1.0)
+    background.mouse_filter = Control.MOUSE_FILTER_IGNORE
     background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(background)
 
     var glow := ColorRect.new()
     glow.color = Color(0.12, 0.035, 0.025, 0.22)
+    glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
     glow.anchor_left = 0.58
     glow.anchor_top = 0.0
     glow.anchor_right = 1.0
@@ -25,6 +27,7 @@ func _build_menu() -> void:
 
     var stripe := ColorRect.new()
     stripe.color = Color(0.72, 0.16, 0.07, 0.9)
+    stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
     stripe.anchor_left = 0.075
     stripe.anchor_top = 0.19
     stripe.anchor_right = 0.079
