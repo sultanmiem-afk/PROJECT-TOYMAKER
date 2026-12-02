@@ -1,9 +1,10 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="Environment" path="res://environment/default_environment.tres" id="1_env"]
 [ext_resource type="PackedScene" path="res://scenes/player_scene.tscn" id="2_player"]
 [ext_resource type="Script" path="res://scripts/audio/factory_ambience.gd" id="3_ambience"]
 [ext_resource type="Script" path="res://scripts/audio/security_door.gd" id="4_door"]
+[ext_resource type="Script" path="res://scripts/gameplay/toy_link_switch.gd" id="5_switch"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_floor"]
 albedo_color = Color(0.105, 0.12, 0.135, 1)
@@ -77,6 +78,19 @@ material = SubResource("Mat_warning")
 
 [sub_resource type="BoxShape3D" id="Shape_door"]
 size = Vector3(4.5, 5.2, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="Mat_switch"]
+albedo_color = Color(0.28, 0.12, 0.08, 1)
+emission_enabled = true
+emission = Color(0.55, 0.04, 0.015, 1)
+emission_energy_multiplier = 0.35
+
+[sub_resource type="BoxMesh" id="Mesh_switch"]
+size = Vector3(0.8, 1.0, 0.25)
+material = SubResource("Mat_switch")
+
+[sub_resource type="BoxShape3D" id="Shape_switch"]
+size = Vector3(0.8, 1.0, 0.25)
 
 [node name="Main" type="Node3D"]
 
@@ -260,3 +274,22 @@ position = Vector3(0, 0.05, 18)
 
 [node name="FactoryAmbience" type="AudioStreamPlayer" parent="."]
 script = ExtResource("3_ambience")
+
+
+[node name="PowerRelay" type="StaticBody3D" parent="."]
+position = Vector3(7.0, 1.45, -17.0)
+script = ExtResource("5_switch")
+groups = ["toy_link_target"]
+
+[node name="Mesh" type="MeshInstance3D" parent="PowerRelay"]
+mesh = SubResource("Mesh_switch")
+
+[node name="Collision" type="CollisionShape3D" parent="PowerRelay"]
+shape = SubResource("Shape_switch")
+
+[node name="RelayLamp" type="OmniLight3D" parent="."]
+position = Vector3(7.0, 2.8, -17.0)
+light_color = Color(0.08, 0.75, 1.0, 1)
+light_energy = 0.0
+omni_range = 5.0
+shadow_enabled = false
