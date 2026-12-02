@@ -11,7 +11,7 @@ func _ready() -> void:
 
     for frame in range(frame_count):
         var time := float(frame) / float(sample_rate)
-        var fade := minf(1.0, float(frame) / 500.0, float(frame_count - frame) / 500.0)
+        var fade := minf(1.0, minf(float(frame) / 500.0, float(frame_count - frame) / 500.0))
         var low_hum := sin(TAU * 54.0 * time) * 0.075
         var second_hum := sin(TAU * 81.0 * time + 0.4) * 0.025
         var slow_pulse := sin(TAU * 0.22 * time) * 0.012
