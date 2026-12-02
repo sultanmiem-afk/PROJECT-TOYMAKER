@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Environment" path="res://environment/default_environment.tres" id="1_env"]
 [ext_resource type="PackedScene" path="res://scenes/player_scene.tscn" id="2_player"]
